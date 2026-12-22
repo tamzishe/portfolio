@@ -1,1 +1,1 @@
-This is the repo for my engineering portfolio!
+This is a portfolio repo that holds details and info about my work, projects and education.
