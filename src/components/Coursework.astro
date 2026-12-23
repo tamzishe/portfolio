@@ -1,0 +1,213 @@
+---
+// Relevant coursework for embedded / hardware / firmware roles.
+// Edit the data below; the markup and styles at the bottom don't need to change.
+
+interface Course {
+  code: string;
+  title: string;
+  description: string;
+  inProgress?: boolean;
+}
+
+interface Group {
+  name: string;
+  courses: Course[];
+}
+
+const groups: Group[] = [
+  {
+    name: "Embedded systems and firmware",
+    courses: [
+      {
+        code: "ECE 212",
+        title: "Introduction to Microprocessors",
+        description:
+          "How microprocessors execute instructions, and how to program close to the hardware.",
+      },
+      {
+        code: "ECE 315",
+        title: "Computer Interfacing",
+        description: "Connecting microprocessors to peripherals and I/O devices.",
+      },
+      {
+        code: "ECE 311",
+        title: "Computer Organization and Architecture",
+        description:
+          "How processors are built: instruction sets, memory, and the datapath.",
+      },
+      {
+        code: "CMPUT 379",
+        title: "Operating Systems",
+        description: "How an OS manages processes, scheduling, and memory.",
+      },
+    ],
+  },
+  {
+    name: "Digital design",
+    courses: [
+      {
+        code: "ECE 210",
+        title: "Introduction to Digital Logic Design",
+        description:
+          "Combinational and sequential logic, including finite state machines.",
+      },
+      {
+        code: "ECE 410",
+        title: "Advanced Digital Logic Design",
+        description: "Larger digital systems, including programmable logic devices.",
+      },
+      {
+        code: "ECE 304",
+        title: "Digital Electronics",
+        description:
+          "The transistor-level circuits that digital logic is built from.",
+      },
+    ],
+  },
+  {
+    name: "Analog and circuit design",
+    courses: [
+      {
+        code: "ECE 202 and ECE 203",
+        title: "Electrical Circuits I and II",
+        description:
+          "Circuit analysis fundamentals, the base for all later electronics work.",
+      },
+      {
+        code: "ECE 302",
+        title: "Electronic Devices",
+        description:
+          "PN junction basics, diodes, and the operating regions of BJT and MOSFET devices.",
+      },
+      {
+        code: "ECE 405",
+        title: "Biophysical Measurement and Instrumentation",
+        description: "The principles of biophysical instrumentation.",
+      },
+    ],
+  },
+  {
+    name: "Signals and systems",
+    courses: [
+      {
+        code: "ECE 240 and ECE 340",
+        title: "Continuous and Discrete Time Signals and Systems",
+        description:
+          "Analyzing and processing signals, the foundation for sensing and filtering.",
+      },
+    ],
+  },
+  {
+    name: "Software",
+    courses: [
+      {
+        code: "ECE 325",
+        title: "Object-Oriented Software Design",
+        description: "Structuring larger programs with object-oriented design.",
+      },
+    ],
+  },
+  {
+    name: "In progress, Winter 2027",
+    courses: [
+      {
+        code: "ECE 492",
+        title: "Computer Engineering Design Project",
+        description:
+          "Designing and building a microprocessor-based system, including I/O, programmable timers, address decoding, and interrupt circuitry.",
+        inProgress: true,
+      },
+      {
+        code: "ECE 360",
+        title: "Control Systems",
+        description: "Feedback and control of dynamic systems.",
+        inProgress: true,
+      },
+    ],
+  },
+];
+---
+
+<section class="coursework" aria-labelledby="coursework-heading">
+  <h2 id="coursework-heading">Relevant coursework</h2>
+  <p class="intro">
+    Computer Engineering, University of Alberta. The courses behind my
+    embedded, hardware, and firmware work.
+  </p>
+
+  {
+    groups.map((group) => (
+      <div class="group">
+        <h3>{group.name}</h3>
+        <dl>
+          {group.courses.map((course) => (
+            <div class="course">
+              <dt>
+                <span class="code">{course.code}</span>
+                <span class="title">{course.title}</span>
+              </dt>
+              <dd>{course.description}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    ))
+  }
+</section>
+
+<style>
+  /* Inherits your site's fonts and colors. Adjust spacing to taste. */
+  .coursework {
+    max-width: 68ch;
+  }
+
+  .intro {
+    margin: 0.5rem 0 2rem;
+    opacity: 0.75;
+  }
+
+  .group {
+    margin-bottom: 2rem;
+  }
+
+  .group h3 {
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid currentColor;
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  .course {
+    margin-bottom: 1rem;
+  }
+
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    font-weight: 600;
+  }
+
+  .code {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .title {
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    opacity: 0.8;
+  }
+
+  @media (max-width: 480px) {
+    dt {
+      flex-direction: column;
+    }
+  }
+</style>
