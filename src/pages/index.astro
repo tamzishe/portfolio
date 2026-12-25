@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from "astro:content";
 import SkillGraph from "../components/SkillGraph.astro";
+import SkillTree from "../components/SkillTree.astro";
+import Wall from "../components/Wall.astro";
 import "../styles/theme.css";
 import Coursework from "../components/Coursework.astro";
 
@@ -12,28 +14,42 @@ const projects = await Promise.all(
 		.map(async (p) => ({ ...p, Content: (await render(p)).Content })),
 );
 
-// TODO: put logo files in public/images/ and type each file name in "logo".
-// TODO: check the wording and dates, and whether the Procore role is still current.
 const experience = [
 	{
-		logo: "procore_logo.png",
+		logo: "logo/procore_logo.png",
 		role: "Strategic Product Consultant Intern",
 		org: "Procore Technologies",
 		when: "April to December 2026",
-		what: "Migrated legacy backend services to AWS Lambda in TypeScript, built client reports and dashboards, and ran technical product demos.",
+		what: [
+			"Migrated several legacy backend services from AWS Elastic Beanstalk by developing new AWS Lambdas, designing event-driven and scheduled patterns, and programming the services entirely in TypeScript.",
+			"Built custom client data reports and dashboards in JavaScript, executing a strict technical workflow from Git branching and pull requests through to peer code reviews and QA testing.",
+			"Delivered 2 comprehensive technical product demonstrations to assess system knowledge, clearly communicating workflows and addressing architectural questions.",
+		],
 	},
 	{
-		logo: "atco_logo.jpg",
+		logo: "logo/atco_logo.png",
 		role: "Engineering Co-op Student, Asset Strategy and Analytics",
 		org: "ATCO Electric",
 		when: "January to August 2025",
-		what: "Automated preventative maintenance prioritization in Power BI with SQL on Maximo, and reviewed power line drawings and GIS maps.",
-	},
+		what: ["Reviewed engineering drawings and GIS maps of ATCO’s electrical transmission and distribution systems across Alberta to prepare technical documentation for project proposals of varying complexity.",
+			"Automated the prioritization of preventative maintenance work in Power BI, using SQL to query the Maximo database.",
+			"Researched and integrated data from various sources into concise, actionable formats, and coordinated meetings across departments to support decision-making and resolve conflicts.",
+		],
+	},{
+		logo: "logo/resa_logo.jpg",
+		role: "Field Technician Intern (Engineering Co-op)",
+		org: "RESA Power",
+		when: "May to August 2024",
+		what: ["Assisted with maintenance and acceptance testing of switchgear, transformers, and other equipment in line with NETA regulations, manufacturer specifications and customer expectations.",
+			"Participated in completing project test forms with testing results, equipment specifications, and settings we used.",
+			"Applied effective communication skills to support the crew in improving workflow and maximizing efficiency during projects while under pressure during outages and time constraints.",
+		],
+	}
+
 ];
 const school = [
-	// TODO: add your degree’s exact name and any courses worth listing.
 	{
-		logo: "uofa_engg_logo.avif",
+		logo: "logo/uofa_engg_logo.avif",
 		role: "Computer Engineering Co-op",
 		org: "University of Alberta",
 		when: "September 2022 to May 2026 / Graduating spring 2027",
@@ -41,7 +57,7 @@ const school = [
 		coursework: true,
 	},
 	{
-		logo: "alberta_bionix_logo.png",
+		logo: "logo/alberta_bionix_logo.png",
 		role: "Electrical Senior Design Lead",
 		org: "Alberta Bionix",
 		when: "September 2025 to present",
@@ -56,19 +72,19 @@ const contacts = [
 	// { label: "Email", href: "mailto:siwira@ualberta.ca" }, // TODO: swap to my non-school address and make not a spam trap or something else around it like a contact form
 	{ label: "LinkedIn", href: "https://www.linkedin.com/in/tamusiwira" },
 	{ label: "GitHub", href: "https://github.com/tamzishe" },
-]
+];
 ---
 
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Tamu | Embedded design portfolio</title>
-      {/* TODO: add an icon to this page */}
+		<title>Tamu | Design portfolio</title>
+		<link rel="icon" type="image/x-icon" href={img("icon.svg")} />
 	</head>
 	<body>
 		<nav>
-      <a href="#about">About Me</a>
+			<a href="#about">About Me</a>
 			<a href="#skills">Skills</a>
 			<a href="#projects">Projects</a>
 			<a href="#work">Experience</a>
@@ -79,7 +95,7 @@ const contacts = [
 			<h1>Tamu Siwira</h1>
 			<p>
 				Computer engineering student at the University of Alberta. I
-				like batteries, boards and things that move.
+				like taking apart electronics, using expensive equipment and making things move.
 			</p>
 		</header>
 		<main>
@@ -95,22 +111,26 @@ const contacts = [
 						{/* TODO: add more detail and what roles im after largely speaking */}
 					</div>
 					<div class="photos">
-						{/* TODO: add some photos here man */}
-						<img src={img("me.png")} alt="NA" />
-						<img
-							src={img("me-2.png")}
-							alt="NA"
-						/>
+						<img src={img("me.jpg")} alt="Lovely photo of me, Tamu!" />
+						<img src={img("conference.JPG")} alt="Poster photo from the Alberta BME 2026 conference!" />
 					</div>
 				</div>
 			</section>
-			<SkillGraph
+			<SkillTree
 				projects={projects.map((p) => ({
 					id: p.id,
 					title: p.data.title,
 					skills: p.data.skills,
 				}))}
-			/>
+			>
+				<SkillGraph
+					projects={projects.map((p) => ({
+						id: p.id,
+						title: p.data.title,
+						skills: p.data.skills,
+					}))}
+				/>
+			</SkillTree>
 
 			<section id="projects">
 				<h2>Projects</h2>
@@ -150,7 +170,13 @@ const contacts = [
 									{j.org}
 									{j.when && " / " + j.when}
 								</p>
-								<p>{j.what}</p>
+								{Array.isArray(j.what) ? (
+									<ul>
+										{j.what.map((item) => <li>{item}</li>)}
+									</ul>
+								) : (
+									<p>{j.what}</p>
+								)}
 								{"coursework" in j && (
 									<details>
 										<summary> View coursework</summary>

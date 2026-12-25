@@ -4,50 +4,96 @@ const { projects } = Astro.props;
 // Skills not listed here are sized by how many projects use them.
 const levels: Record<string, number> = {};
 ---
-<section id="skills">
-  <h2>Skill web</h2>
-  <p>Pick a skill to see where I’ve used it. Drag the bubbles around.</p>
-  <svg id="web" viewBox="0 0 1000 560" data-projects={JSON.stringify(projects)} data-levels={JSON.stringify(levels)}></svg>
-  <p id="picked" aria-live="polite"></p>
+
+<section>
+	<h2>Skill web</h2>
+	<p>Pick a skill to see where I’ve used it. Drag the bubbles around.</p>
+	<svg
+		id="web"
+		viewBox="0 0 1000 560"
+		data-projects={JSON.stringify(projects)}
+		data-levels={JSON.stringify(levels)}
+	></svg>
+	<p id="picked" aria-live="polite"></p>
 </section>
 
 <script>
-  import { forceSimulation, forceLink, forceManyBody, forceCenter, forceCollide, forceX, forceY } from 'd3-force';
-  const svg = document.querySelector<SVGSVGElement>('#web')!;
-  const out = document.querySelector('#picked')!;
-  const projects: { id: string; title: string; skills: string[] }[] = JSON.parse(svg.dataset.projects!);
-  const levels = JSON.parse(svg.dataset.levels!);
-  const names = [...new Set(projects.flatMap((p) => p.skills))];
-  const nodes: any[] = [
-    ...names.map((n) => ({ id: n, label: n, r: 8 + 8 * (levels[n] ?? Math.min(3, projects.filter((p) => p.skills.includes(n)).length)) })),
-    ...projects.map((p) => ({ id: 'p:' + p.id, label: p.title, r: 9, project: p.id })),
-  ];
-  const links: any[] = projects.flatMap((p) => p.skills.map((s) => ({ source: s, target: 'p:' + p.id })));
-  const make = (tag: string, attrs: object, parent: Element = svg) => {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
-    return parent.appendChild(el);
-  };
-  const lines = links.map(() => make('line', {}));
-  const groups = nodes.map((n) => {
-    const g = make('g', { tabindex: 0, role: 'button', 'aria-label': n.label, class: n.project ? 'proj' : 'skill' });
-    make(n.project ? 'rect' : 'circle', n.project ? { x: -8, y: -8, width: 16, height: 16 } : { r: n.r }, g);
-    const text = make('text', { y: n.r + 18 }, g);
-    (n.label.match(/.{1,12}(\s|$)|\S+/g) as string[]).forEach((line, i) => {
-      make('tspan', { x: 0, dy: i ? 18 : 0 }, text).textContent = line.trim();
-    });     
-    return g;
-  });
-  const sim = forceSimulation(nodes)
-  .force('link', forceLink(links).id((d: any) => d.id).distance(120))
-  .force('charge', forceManyBody().strength(-500))
-  .force('x', forceX(380).strength(0.05))
-  .force('y', forceY(260).strength(0.08))
-  .force('hit', forceCollide(65).iterations(3))
+	import {
+		forceSimulation,
+		forceLink,
+		forceManyBody,
+		forceCenter,
+		forceCollide,
+		forceX,
+		forceY,
+	} from "d3-force";
+	const svg = document.querySelector<SVGSVGElement>("#web")!;
+	const out = document.querySelector("#picked")!;
+	const projects: { id: string; title: string; skills: string[] }[] =
+		JSON.parse(svg.dataset.projects!);
+	const levels = JSON.parse(svg.dataset.levels!);
+	const names = [...new Set(projects.flatMap((p) => p.skills))];
+	const nodes: any[] = [
+		...names.map((n) => ({
+			id: n,
+			label: n,
+			r:
+				8 +
+				8 *
+					(levels[n] ??
+						Math.min(
+							3,
+							projects.filter((p) => p.skills.includes(n)).length,
+						)),
+		})),
+		...projects.map((p) => ({
+			id: "p:" + p.id,
+			label: p.title,
+			r: 9,
+			project: p.id,
+		})),
+	];
+	const links: any[] = projects.flatMap((p) =>
+		p.skills.map((s) => ({ source: s, target: "p:" + p.id })),
+	);
+	const make = (tag: string, attrs: object, parent: Element = svg) => {
+		const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+		Object.entries(attrs).forEach(([k, v]) =>
+			el.setAttribute(k, String(v)),
+		);
+		return parent.appendChild(el);
+	};
+	const lines = links.map(() => make("line", {}));
+	const groups = nodes.map((n, i) => {
+		const g = make("g", {
+			tabindex: 0,
+			role: "button",
+			"aria-label": n.label,
+			class: n.project ? "proj" : "skill",
+		});
+		if (n.project) make("rect", { x: -8, y: -8, width: 16, height: 16 }, g);
+		else {
+      const count = projects.filter((p) => p.skills.includes(n.id)).length;
+      const rank = count >= 4 ? 1 : count === 3 ? 2 : count === 2 ? 3 : Math.random() < 0.5 ? 4 : 5;
+      make('image', { href: `public/images/stud/stud-${rank}.gif`, x: -n.r, y: -n.r, width: n.r * 2, height: n.r * 2 }, g);
+    }
+		const text = make("text", { y: n.r + 18 }, g);
+		(n.label.match(/.{1,12}(\s|$)|\S+/g) as string[]).forEach((line, i) => {
+			make("tspan", { x: 0, dy: i ? 18 : 0 }, text).textContent =
+				line.trim();
+		});
+		return g;
+	});
+	const sim = forceSimulation(nodes)
+  .force('link', forceLink(links).id((d: any) => d.id).distance(150))
+  .force('charge', forceManyBody().strength(-900))
+  .force('x', forceX(500).strength(0.03))
+  .force('y', forceY(270).strength(0.08))
+  .force('hit', forceCollide(70).iterations(3))
   .on('tick', () => {
     nodes.forEach((n, i) => {
-      n.x = Math.max(70, Math.min(690, n.x));
-      n.y = Math.max(30, Math.min(490, n.y));
+      n.x = Math.max(60, Math.min(940, n.x));
+      n.y = Math.max(40, Math.min(485, n.y));
       groups[i].setAttribute('transform', `translate(${n.x},${n.y})`);
     });
     links.forEach((l, i) => {
@@ -58,41 +104,97 @@ const levels: Record<string, number> = {};
     });
   });
 
-  const pick = (n: any) => {
-    if (n.project) { location.hash = n.project; return; }
-    const hits = projects.filter((p) => p.skills.includes(n.id));
-    const on = new Set([n.id, ...hits.map((p) => 'p:' + p.id)]);
-    groups.forEach((g, i) => g.classList.toggle('dim', !on.has(nodes[i].id)));
-    links.forEach((l, i) => lines[i].classList.toggle('dim', l.source.id !== n.id));
-    out.replaceChildren(n.label + ': ', ...hits.map((p) => {
-      const a = document.createElement('a');
-      a.href = '#' + p.id; a.textContent = p.title; a.style.marginRight = '1rem';
-      return a;
-    }));
-  };
-  nodes.forEach((n, i) => {
-    const g = groups[i] as SVGGElement;
-    let start = [0, 0], moved = false;
-    g.addEventListener('pointerdown', (e) => { g.setPointerCapture(e.pointerId); start = [e.clientX, e.clientY]; moved = false; });
-    g.addEventListener('pointermove', (e) => {
-      if (!g.hasPointerCapture(e.pointerId) || Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5) return;
-      moved = true;
-      const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
-      n.fx = at.x; n.fy = at.y; sim.alpha(0.3).restart();
-    });
-    g.addEventListener('pointerup', () => { n.fx = n.fy = null; });
-    g.addEventListener('click', () => { if (!moved) pick(n); });
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(n); } });
-  });
+	const pick = (n: any) => {
+		if (n.project) {
+			location.hash = n.project;
+			return;
+		}
+		const hits = projects.filter((p) => p.skills.includes(n.id));
+		const on = new Set([n.id, ...hits.map((p) => "p:" + p.id)]);
+		groups.forEach((g, i) =>
+			g.classList.toggle("dim", !on.has(nodes[i].id)),
+		);
+		links.forEach((l, i) =>
+			lines[i].classList.toggle("dim", l.source.id !== n.id),
+		);
+		out.replaceChildren(
+			n.label + ": ",
+			...hits.map((p) => {
+				const a = document.createElement("a");
+				a.href = "#" + p.id;
+				a.textContent = p.title;
+				a.style.marginRight = "1rem";
+				return a;
+			}),
+		);
+	};
+	nodes.forEach((n, i) => {
+		const g = groups[i] as SVGGElement;
+		let start = [0, 0],
+			moved = false;
+		g.addEventListener("pointerdown", (e) => {
+			g.setPointerCapture(e.pointerId);
+			start = [e.clientX, e.clientY];
+			moved = false;
+		});
+		g.addEventListener("pointermove", (e) => {
+			if (
+				!g.hasPointerCapture(e.pointerId) ||
+				Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5
+			)
+				return;
+			moved = true;
+			const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+				svg.getScreenCTM()!.inverse(),
+			);
+			n.fx = at.x;
+			n.fy = at.y;
+			sim.alpha(0.3).restart();
+		});
+		g.addEventListener("pointerup", () => {
+			n.fx = n.fy = null;
+		});
+		g.addEventListener("click", () => {
+			if (!moved) pick(n);
+		});
+		g.addEventListener("keydown", (e) => {
+			if (e.key === "Enter" || e.key === " ") {
+				e.preventDefault();
+				pick(n);
+			}
+		});
+	});
 </script>
 
 <style is:global>
-  #web { width: 100%; height: auto; }
-  #web line { stroke: #777; transition: opacity .2s; }
-  #web g { cursor: pointer; touch-action: none; transition: opacity .2s; }
-  #web circle { fill: var(--brick); }
-  #web rect { fill: var(--red); }
-  #web text { fill: var(--paper); font-size: 13px; text-anchor: middle; }
-  #web g:focus-visible circle, #web g:focus-visible rect { stroke: #fff; stroke-width: 3; }
-  #web .dim { opacity: .2; }
+	#web {
+		width: 100%;
+		height: auto;
+	}
+	#web line {
+		stroke: #777;
+		transition: opacity 0.2s;
+	}
+	#web g {
+		cursor: pointer;
+		touch-action: none;
+		transition: opacity 0.2s;
+	}
+	#web circle {
+		fill: var(--brick);
+	}
+	#web rect {
+		fill: var(--red);
+	}
+	#web text {
+		fill: var(--paper);
+		font-size: 13px;
+		text-anchor: middle;
+	}
+	#web g:focus-visible image {
+		outline: 3px solid #fff;
+	}
+	#web .dim {
+		opacity: 0.2;
+	}
 </style>

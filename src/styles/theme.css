@@ -45,3 +45,5 @@ html:root #skills p { text-align: center; }
 html:root #web text { fill: var(--ink); font-size: 17px; }
 html:root #web circle { fill: var(--ink); }
 html:root #web rect { fill: var(--red); }
+article ul { margin: .35rem 0 0; padding-left: 1.25rem; }
+article li + li { margin-top: .35rem; }

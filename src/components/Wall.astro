@@ -1,0 +1,137 @@
+<div class="wall">
+  <slot />
+  <button type="button" aria-label="Break through to show the skill map"><canvas></canvas></button>
+</div>
+
+<script>
+  const wall = document.querySelector<HTMLElement>('.wall')!;
+  const map = wall.firstElementChild as SVGElement;
+  const button = wall.querySelector('button')!;
+  const canvas = button.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+
+  const PX = 6;          // size of one crack pixel
+  const CHUNK = PX * 6;  // size of each piece that falls
+  const CRACK = 1500;    // ms for cracks to spread
+  const SPREAD = 2200;   // ms for the collapse to reach the far edge
+  const FALL = 900;      // ms for one piece to fall and fade
+
+  let w = 0, h = 0, started = 0;
+  let cracks = new Map<string, { x: number; y: number; t: number }[]>();
+  let chunks: { x: number; y: number; delay: number }[] = [];
+
+  // Use the colour behind the map, so the wall looks like empty page
+  const pageColour = () => {
+    for (let el: Element | null = wall; el; el = el.parentElement) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)') return c;
+    }
+    return '#fff';
+  };
+
+  const draw = (time: number) => {
+    const bg = pageColour();
+    const ink = getComputedStyle(wall).color;
+    ctx.clearRect(0, 0, w, h);
+    const pieces = started ? chunks : [{ x: 0, y: 0, delay: Infinity }];
+    for (const c of pieces) {
+      const dt = Math.max(0, time - c.delay);
+      if (dt >= FALL) continue;
+      const drop = Math.round((0.0004 * dt * dt) / PX) * PX; // falls in pixel steps
+      ctx.globalAlpha = 1 - dt / FALL;
+      ctx.fillStyle = bg;
+      ctx.fillRect(c.x, c.y + drop, started ? CHUNK + 1 : w, started ? CHUNK + 1 : h);
+      ctx.fillStyle = ink;
+      for (const p of cracks.get(`${c.x},${c.y}`) ?? []) {
+        if (p.t <= time) ctx.fillRect(p.x, p.y + drop, PX, PX);
+      }
+      if (dt > 0) {
+        ctx.globalAlpha *= 0.4;
+        ctx.strokeStyle = ink;
+        ctx.strokeRect(c.x, c.y + drop, CHUNK, CHUNK);
+      }
+    }
+    ctx.globalAlpha = Math.max(0, 1 - time / 400);
+    ctx.fillStyle = ink;
+    ctx.font = 'bold 24px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('click here', w / 2, h / 2);
+    ctx.globalAlpha = 1;
+  };
+
+  const resize = () => {
+    if (started) return;
+    const dpr = window.devicePixelRatio || 1;
+    w = button.clientWidth;
+    h = button.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(0);
+  };
+
+  // Jagged pixel paths that wander outward from the click
+  const makeCracks = (ox: number, oy: number) => {
+    cracks = new Map();
+    const reach = Math.hypot(w, h) * 0.6;
+    for (let arm = 0; arm < 9; arm++) {
+      const angle = (arm / 9) * Math.PI * 2 + Math.random() * 0.5;
+      let x = ox, y = oy;
+      for (let d = 0; d < reach; d += PX) {
+        const a = angle + (Math.random() - 0.5) * 2.2;
+        x += Math.cos(a) * PX;
+        y += Math.sin(a) * PX;
+        const p = { x: Math.floor(x / PX) * PX, y: Math.floor(y / PX) * PX, t: (d / reach) * CRACK };
+        const key = `${Math.floor(p.x / CHUNK) * CHUNK},${Math.floor(p.y / CHUNK) * CHUNK}`;
+        cracks.set(key, [...(cracks.get(key) ?? []), p]);
+      }
+    }
+  };
+
+  const reveal = () => {
+    button.remove();
+    map.removeAttribute('inert');
+  };
+
+  button.addEventListener('click', (e) => {
+    if (started) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return reveal();
+    const box = button.getBoundingClientRect();
+    const ox = e.detail ? e.clientX - box.left : w / 2; // detail is 0 for keyboard
+    const oy = e.detail ? e.clientY - box.top : h / 2;
+    makeCracks(ox, oy);
+    chunks = [];
+    for (let x = 0; x < w; x += CHUNK) {
+      for (let y = 0; y < h; y += CHUNK) {
+        const far = Math.hypot(x - ox, y - oy) / Math.hypot(w, h);
+        chunks.push({ x, y, delay: CRACK * 0.8 + far * SPREAD + Math.random() * 350 });
+      }
+    }
+    started = performance.now();
+    button.classList.add('breaking');
+    const frame = (now: number) => {
+      const time = now - started;
+      draw(time);
+      if (time < CRACK + SPREAD + FALL + 350) requestAnimationFrame(frame);
+      else reveal();
+    };
+    requestAnimationFrame(frame);
+  });
+
+  map.setAttribute('inert', '');
+  new ResizeObserver(resize).observe(button);
+</script>
+
+<style>
+  .wall { position: relative; }
+  button {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0;
+    background: none; color: inherit;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke-linecap='round'%3E%3Cpath d='M16 9V29' stroke='%238a5a2b' stroke-width='4'/%3E%3Cpath d='M3 14Q16 1 29 14' stroke='%23222' stroke-width='6'/%3E%3Cpath d='M3 14Q16 1 29 14' stroke='%23cfd8dc' stroke-width='3'/%3E%3C/svg%3E") 6 14, pointer;
+  }
+  button.breaking { animation: swing .36s steps(1) infinite; }
+  canvas { display: block; width: 100%; height: 100%; }
+  @keyframes swing {
+    50% { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' fill='none' stroke-linecap='round'%3E%3Cg transform='rotate(-45 16 16)'%3E%3Cpath d='M16 9V29' stroke='%238a5a2b' stroke-width='4'/%3E%3Cpath d='M3 14Q16 1 29 14' stroke='%23222' stroke-width='6'/%3E%3Cpath d='M3 14Q16 1 29 14' stroke='%23cfd8dc' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") 6 14, pointer; }
+  }
+</style>
